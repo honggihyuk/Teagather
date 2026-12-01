@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="${row.post.board.name} + ' · ' + ${view.gathering.name}">게시글</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px"
+      th:with="gid=${view.gathering.id}, p=${row.post}, canWrite=${view.joined and !view.gathering.closed}">
+    <nav class="crumbs" aria-label="현재 위치">
+        <a th:href="@{/gatherings}">모임</a><span class="sep">›</span>
+        <a th:href="@{/gatherings/{id}(id=${gid})}" th:text="${view.gathering.name}">모임</a><span class="sep">›</span>
+        <a th:href="@{/gatherings/{id}/posts(id=${gid},board=${p.board.id})}" th:text="${p.board.name}">자유 게시판</a>
+    </nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <article class="gt-main" aria-label="게시글">
+            <header class="gt-article-head">
+                <span class="avatar" th:text="${row.authorInitials}">에린</span>
+                <div style="min-width:0">
+                    <b th:text="${row.authorName}">Erin</b>
+                    <div class="muted small"><th:block th:text="${@gatheringTime.ago(p.createdAt)}">6시간 전</th:block> · <th:block th:text="${p.board.name}">자유 게시판</th:block>
+                        <th:block th:if="${row.edited}"> · 수정됨</th:block></div>
+                </div>
+                <span class="spacer"></span>
+                <a class="btn sm" th:if="${mine and canWrite}" th:href="@{/gatherings/{g}/posts/{p}/edit(g=${gid},p=${p.id})}">고치기</a>
+                <form th:if="${(mine or view.staff) and view.joined}" th:action="@{/gatherings/{g}/posts/{p}/delete(g=${gid},p=${p.id})}" method="post" class="inline">
+                    <button type="submit" class="btn sm danger" data-confirm="이 글을 지울까요?" data-confirm-body="사진도 함께 지워져요." data-confirm-ok="지우기" data-danger>지우기</button>
+                </form>
+            </header>
+
+            <div class="gt-article-body pre" th:text="${p.content}">본문</div>
+
+            <div class="gt-photos" th:unless="${row.imageIds.isEmpty()}" th:classappend="${#lists.size(row.imageIds) == 1} ? 'single'">
+                <a th:each="i, st : ${row.imageIds}" th:href="@{/gatherings/images/{id}(id=${i})}" target="_blank" rel="noopener"
+                   th:aria-label="|사진 ${st.count} 크게 보기|"><img th:src="@{/gatherings/images/{id}(id=${i})}" alt="" loading="lazy"></a>
+            </div>
+
+            <div class="row" style="padding-bottom:18px;border-bottom:1px solid var(--border)">
+                <form th:action="@{/gatherings/{g}/posts/{p}/like(g=${gid},p=${p.id})}" method="post" class="inline" data-like>
+                    <input type="hidden" name="on" th:value="${!row.liked}">
+                    <button type="submit" class="btn sm gt-like" th:classappend="${row.liked} ? 'on'" th:disabled="${!canWrite}"
+                            th:aria-pressed="${row.liked}" th:title="${canWrite} ? '좋아요' : '가입하면 좋아요를 누를 수 있어요'">
+                        <th:block th:replace="~{fragments/ui :: icon('heart')}"/>좋아요 <b class="tnum" data-like-count th:text="${row.likes}">4</b></button>
+                </form>
+                <span class="muted small" style="display:inline-flex;gap:4px;align-items:center"><th:block th:replace="~{fragments/ui :: icon('chat')}"/>댓글 <th:block th:text="${#lists.size(comments)}">2</th:block></span>
+                <span class="spacer"></span>
+                <a class="btn sm ghost" th:href="@{/gatherings/{id}/posts(id=${gid},board=${p.board.id})}">목록</a>
+            </div>
+
+            <!-- 댓글 -->
+            <section id="comments" class="gt-comments" aria-label="댓글" style="padding-top:8px">
+                <div class="gt-comment" th:each="c : ${comments}" th:id="|c${c.comment.id}|">
+                    <span class="avatar" th:text="${c.authorInitials}">민준</span>
+                    <div style="min-width:0">
+                        <div><b th:text="${c.authorName}">민준</b> <span class="faint small" th:text="${@gatheringTime.ago(c.comment.createdAt)}">1시간 전</span></div>
+                        <div class="pre" th:text="${c.comment.content}">댓글</div>
+                    </div>
+                    <form th:if="${c.canDelete and view.joined}" th:action="@{/gatherings/{g}/posts/{p}/comments/{c}/delete(g=${gid},p=${p.id},c=${c.comment.id})}" method="post">
+                        <button type="submit" class="btn sm ghost" data-confirm="댓글을 지울까요?" data-confirm-ok="지우기" data-danger aria-label="댓글 지우기">지우기</button>
+                    </form>
+                </div>
+                <div class="empty-sm muted" th:if="${comments.isEmpty()}">첫 댓글을 남겨 보세요.</div>
+
+                <form class="gt-comment-form" th:if="${canWrite}" th:action="@{/gatherings/{g}/posts/{p}/comments(g=${gid},p=${p.id})}" method="post" data-once>
+                    <label class="sr-only" for="comment">댓글</label>
+                    <textarea id="comment" class="textarea" name="content" rows="2" maxlength="1000" placeholder="댓글을 남겨 주세요" required th:text="${draft}"></textarea>
+                    <button type="submit" class="btn primary">등록</button>
+                </form>
+                <div class="banner" th:if="${!view.joined and !view.gathering.closed}" style="margin-top:14px">모임에 가입하면 댓글과 좋아요를 남길 수 있어요.</div>
+            </section>
+        </article>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="${row == null ? '글쓰기' : '글 고치기'} + ' · ' + ${view.gathering.name}">글쓰기</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px"
+      th:with="gid=${view.gathering.id}, editing=${row != null}">
+    <nav th:replace="~{gathering/fragments :: crumbs(${view}, ${editing ? '글 고치기' : '글쓰기'})}"></nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <div class="gt-main">
+            <h2 class="gt-title" th:text="${editing ? '글 고치기' : '글쓰기'}">글쓰기</h2>
+            <form class="stack" style="gap:18px" method="post" enctype="multipart/form-data" data-once data-post-form
+                  th:action="${editing} ? @{/gatherings/{g}/posts/{p}/edit(g=${gid},p=${row.post.id})} : @{/gatherings/{g}/posts(g=${gid})}"
+                  th:attr="data-max=${maxImages},data-existing=${editing ? #lists.size(row.imageIds) : 0}">
+                <div class="field">
+                    <label for="boardId">게시판</label>
+                    <select id="boardId" class="select" name="boardId" required style="max-width:280px">
+                        <option th:each="b : ${view.writableBoards}" th:value="${b.id}" th:selected="${b.id == boardId}" th:text="${b.name}">자유 게시판</option>
+                        <!-- 고칠 때 원래 게시판이 이제 운영진 전용이면 그대로 두기 위해 -->
+                        <option th:if="${extraBoard != null}" th:value="${extraBoard.id}" selected th:text="${extraBoard.name}">공지사항</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="content">내용</label>
+                    <textarea id="content" class="textarea" name="content" rows="12" maxlength="4000" required data-count
+                              placeholder="모임 이야기, 후기, 질문을 자유롭게 남겨 주세요." th:text="${content}"></textarea>
+                    <div class="gt-counter" data-counter>0 / 4000</div>
+                </div>
+
+                <div class="field gt-upload">
+                    <span class="label">사진 <span class="faint" th:text="|(최대 ${maxImages}장, 한 장 10MB · jpg png gif webp)|">(최대 10장)</span></span>
+                    <div class="gt-previews" th:if="${editing and !row.imageIds.isEmpty()}">
+                        <div class="p" th:each="i : ${row.imageIds}">
+                            <img th:src="@{/gatherings/images/{id}(id=${i})}" alt="">
+                            <label><input type="checkbox" name="removeImageIds" th:value="${i}" data-remove>지우기</label>
+                        </div>
+                    </div>
+                    <input type="file" name="files" multiple accept="image/jpeg,image/png,image/gif,image/webp" data-files class="input" style="padding-top:7px">
+                    <div class="gt-previews" data-new-previews></div>
+                    <div class="field-error" data-file-error hidden></div>
+                </div>
+
+                <div class="row" style="justify-content:flex-end">
+                    <a class="btn" th:href="${editing} ? @{/gatherings/{g}/posts/{p}(g=${gid},p=${row.post.id})} : @{/gatherings/{g}(g=${gid})}">취소</a>
+                    <button type="submit" class="btn primary" th:text="${editing ? '고치기' : '올리기'}">올리기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>

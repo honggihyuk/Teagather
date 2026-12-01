@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="'앨범 · ' + ${view.gathering.name}">앨범</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px" th:with="gid=${view.gathering.id}">
+    <nav th:replace="~{gathering/fragments :: crumbs(${view}, '앨범')}"></nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <div class="gt-main">
+            <h2 class="gt-title">앨범 <span class="tnum muted" th:text="${page.totalElements}">24</span></h2>
+            <p class="gt-lead">게시글에 올린 사진이 모여요. 사진을 누르면 그 글로 가요.</p>
+            <div class="gt-album full" th:unless="${page.content.isEmpty()}">
+                <a th:each="i : ${page.content}" th:href="@{/gatherings/{g}/posts/{p}(g=${gid},p=${i.post.id})}" aria-label="사진이 있는 게시글 보기">
+                    <img th:src="@{/gatherings/images/{id}(id=${i.id})}" alt="" loading="lazy"></a>
+            </div>
+            <div class="empty" th:if="${page.content.isEmpty()}">아직 사진이 없어요.</div>
+            <nav th:replace="~{gathering/fragments :: pager(${page}, @{/gatherings/{id}/album(id=${gid})})}"></nav>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>

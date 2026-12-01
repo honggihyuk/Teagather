@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="'모임 일정 · ' + ${view.gathering.name}">모임 일정</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px" th:with="gid=${view.gathering.id}, canJoin=${view.joined and !view.gathering.closed}">
+    <nav th:replace="~{gathering/fragments :: crumbs(${view}, '모임 일정')}"></nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <div class="gt-main">
+            <div class="row" style="margin-bottom:8px">
+                <h2 class="gt-title" style="margin:0">모임 일정</h2>
+                <span class="spacer"></span>
+                <a class="btn sm primary" th:if="${view.staff and !view.gathering.closed}" th:href="@{/gatherings/{id}/events/new(id=${gid})}">
+                    <th:block th:replace="~{fragments/ui :: icon('plus')}"/>일정 만들기</a>
+            </div>
+
+            <section class="gt-section" aria-labelledby="h-up">
+                <div class="section-head"><h2 id="h-up">다가오는 일정</h2></div>
+                <div class="gt-event full" th:each="e : ${upcoming}" th:id="|e${e.event.id}|">
+                    <div class="gt-date"><small th:text="|${e.event.startAt.monthValue}월|">12월</small><b th:text="${#temporals.format(e.event.startAt, 'dd')}">04</b></div>
+                    <div style="min-width:0">
+                        <div class="gt-event-title" th:text="${e.event.title}">영어 프리토킹</div>
+                        <div class="gt-status" th:classappend="${e.full} ? 'done'" th:text="${e.status}">모집중</div>
+                        <div class="gt-event-meta">
+                            <span><th:block th:replace="~{fragments/ui :: icon('clock')}"/><th:block th:text="${#temporals.format(e.event.startAt, 'M월 d일 (E)')} + ' ' + ${@gatheringTime.clock(e.event.startAt)} + ' – ' + ${@gatheringTime.clock(e.event.end)}">12월 4일 (토) 오후 2:00</th:block></span>
+                            <span th:if="${e.event.placeText}"><th:block th:replace="~{fragments/ui :: icon('pin')}"/><th:block th:text="${e.event.placeText}">2층</th:block></span>
+                            <a class="tnum" th:href="${openId == e.event.id} ? @{/gatherings/{g}/events(g=${gid})} : @{/gatherings/{g}/events(g=${gid},open=${e.event.id})} + '#e' + ${e.event.id}"
+                               th:aria-expanded="${openId == e.event.id}"><th:block th:replace="~{fragments/ui :: icon('users')}"/><th:block th:text="|${e.attendees}/${e.event.capacity}명|">6/20명</th:block></a>
+                        </div>
+                        <p class="pre muted small" style="margin-top:8px" th:if="${e.event.description}" th:text="${e.event.description}">설명</p>
+                        <div class="gt-attendees" th:if="${openId == e.event.id}">
+                            <span class="chip outline" th:each="a : ${attendees}" th:text="${a.member.displayName}">민준</span>
+                            <span class="muted small" th:if="${attendees.isEmpty()}">아직 신청한 사람이 없어요.</span>
+                        </div>
+                    </div>
+                    <div class="row wrap" style="justify-content:flex-end">
+                        <form th:if="${canJoin and !e.attending and !e.full}" th:action="@{/gatherings/{g}/events/{e}/attend(g=${gid},e=${e.event.id})}" method="post" data-once>
+                            <button type="submit" class="btn sm primary">참석하기</button></form>
+                        <form th:if="${canJoin and e.attending}" th:action="@{/gatherings/{g}/events/{e}/unattend(g=${gid},e=${e.event.id})}" method="post">
+                            <button type="submit" class="btn sm soft" data-confirm="참석을 취소할까요?" data-confirm-ok="참석 취소">참석 중 · 취소</button></form>
+                        <span class="chip grey" th:if="${canJoin and !e.attending and e.full}">정원 마감</span>
+                        <form th:if="${view.staff}" th:action="@{/gatherings/{g}/events/{e}/cancel(g=${gid},e=${e.event.id})}" method="post">
+                            <button type="submit" class="btn sm ghost" data-confirm="이 일정을 취소할까요?" data-confirm-body="참석 신청한 멤버의 목록에서도 사라져요." data-confirm-ok="일정 취소" data-danger>일정 취소</button></form>
+                    </div>
+                </div>
+                <div class="empty-sm muted" th:if="${upcoming.isEmpty()}">다가오는 일정이 없어요.</div>
+                <div class="banner" th:if="${!view.joined and !upcoming.isEmpty()}" style="margin-top:12px">모임에 가입하면 일정에 참석 신청할 수 있어요.</div>
+            </section>
+
+            <section class="gt-section" aria-labelledby="h-past" th:unless="${past.isEmpty()}">
+                <div class="section-head"><h2 id="h-past">지난 일정</h2></div>
+                <div class="gt-events">
+                    <div th:each="e : ${past}" class="past"><div th:replace="~{gathering/fragments :: eventBrief(${e})}"></div></div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>

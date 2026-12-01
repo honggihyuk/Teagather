@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head><title th:text="${g.name}">모임</title></head>
+<body>
+<nav layout:fragment="crumbs" class="crumbs" aria-label="현재 위치"><span>관리자</span><span class="sep">›</span>
+    <a th:href="@{/admin/gatherings}">모임 · 모임장</a><span class="sep">›</span><b th:text="${g.name}">모임</b></nav>
+<main layout:fragment="content" class="content">
+    <div class="page-header">
+        <div>
+            <div class="eyebrow" th:text="${g.category.label}">언어 교환</div>
+            <h1 class="page-title" th:text="${g.name}">영어 모임</h1>
+            <p class="page-sub">모임장 <b th:text="${g.owner.displayName}">김민준</b> · 멤버 <th:block th:text="${#lists.size(members)}">24</th:block>명
+                <span class="chip grey" th:if="${g.closed}">닫힘</span></p>
+        </div>
+        <div class="actions">
+            <a class="btn" th:href="@{/gatherings/{id}(id=${g.id})}" target="_blank" rel="noopener">고객 화면에서 보기</a>
+            <form th:action="@{/admin/gatherings/{id}/closed(id=${g.id})}" method="post" class="inline">
+                <input type="hidden" name="closed" th:value="${!g.closed}">
+                <button type="submit" class="btn" th:classappend="${g.closed} ? '' : 'danger'"
+                        th:attr="data-confirm=${g.closed} ? '모임을 다시 열까요?' : '모임을 닫을까요?'"
+                        data-confirm-body="닫으면 목록에서 사라지고 새 글·가입이 막혀요." th:text="${g.closed} ? '다시 열기' : '모임 닫기'">모임 닫기</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 지정 : 아이디로 멤버/운영진/모임장 -->
+    <section class="card" aria-labelledby="h-add">
+        <div class="card-head"><h2 id="h-add">모임장 · 멤버 지정</h2>
+            <span class="sub">모임장은 한 명이에요. 새 모임장을 지정하면 이전 모임장은 운영진이 돼요.</span></div>
+        <form class="inline-form" th:action="@{/admin/gatherings/{id}/members(id=${g.id})}" method="post" data-once>
+            <div class="field" style="min-width:220px"><label for="username">회원 아이디</label>
+                <input id="username" class="input" name="username" placeholder="예: customer12" required></div>
+            <div class="field"><label for="role">역할</label>
+                <select id="role" class="select" name="role">
+                    <option value="MEMBER">멤버</option>
+                    <option value="MANAGER">운영진</option>
+                    <option value="OWNER">모임장</option>
+                </select></div>
+            <button type="submit" class="btn primary">지정</button>
+        </form>
+    </section>
+
+    <section class="card flush" aria-labelledby="h-mem">
+        <div class="card-head"><h2 id="h-mem">멤버</h2></div>
+        <div class="table-box">
+            <table class="t">
+                <thead><tr><th>멤버</th><th>역할</th><th>가입일</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${members}">
+                    <td class="cell-title"><a class="row" th:href="@{/admin/customers/{id}(id=${m.member.id})}">
+                        <span class="avatar" th:text="${m.initials}">민준</span>
+                        <span><b th:text="${m.displayName}">Erin</b><div class="muted small" th:text="|${m.member.username} · ${m.member.displayName}|">customer1</div></span></a></td>
+                    <td>
+                        <form th:action="@{/admin/gatherings/{g}/members/{r}/role(g=${g.id},r=${m.id})}" method="post" class="inline">
+                            <label class="sr-only" th:for="|role-${m.id}|">역할</label>
+                            <select class="select" th:id="|role-${m.id}|" name="role" data-auto-submit style="height:32px;width:auto"
+                                    th:disabled="${m.role.name() == 'OWNER'}">
+                                <option th:each="r : ${roles}" th:value="${r.name()}" th:selected="${m.role == r}" th:text="${r.label}">멤버</option>
+                            </select>
+                        </form>
+                    </td>
+                    <td class="tnum" th:text="${#temporals.format(m.joinedAt, 'yyyy.M.d')}">2026.11.2</td>
+                    <td class="num">
+                        <form th:unless="${m.role.name() == 'OWNER'}" th:action="@{/admin/gatherings/{g}/members/{r}/remove(g=${g.id},r=${m.id})}" method="post" class="inline">
+                            <button type="submit" class="btn sm danger" th:attr="data-confirm=|${m.displayName} 님을 내보낼까요?|"
+                                    data-confirm-ok="내보내기" data-danger>내보내기</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

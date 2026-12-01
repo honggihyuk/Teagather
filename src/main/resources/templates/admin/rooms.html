@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head><title>룸 예약</title></head>
+<body>
+<nav layout:fragment="crumbs" class="crumbs" aria-label="현재 위치"><span>관리자</span><span class="sep">›</span><span>모임</span><span class="sep">›</span><b>룸 예약</b></nav>
+<main layout:fragment="content" class="content" th:with="w=${week}, today=${#temporals.createToday()}">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">룸 예약</h1>
+            <p class="page-sub" th:text="|${#temporals.format(w.monday, 'M월 d일')} ~ ${#temporals.format(w.monday.plusDays(6), 'M월 d일')} · 한 룸에는 같은 시간에 한 모임만 예약돼요|">11월 30일 주</p>
+        </div>
+        <div class="actions">
+            <a class="btn" th:href="@{/admin/rooms(week=${w.monday.minusDays(7)})}">‹ 지난주</a>
+            <a class="btn" th:href="@{/admin/rooms}">이번 주</a>
+            <a class="btn" th:href="@{/admin/rooms(week=${w.monday.plusDays(7)})}">다음 주 ›</a>
+        </div>
+    </div>
+
+    <!-- 겹침 (규칙 전 데이터나 DB 를 직접 고친 경우) -->
+    <div class="banner red" th:unless="${w.conflicts.isEmpty()}" role="alert">
+        <b>시간이 겹치는 예약이 <th:block th:text="${#lists.size(w.conflicts)}">2</th:block>건 있어요.</b>
+        빨간 칸의 일정을 눌러 다른 룸이나 시간으로 옮겨 주세요.
+    </div>
+
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <nav class="segmented" aria-label="보기">
+            <a th:href="@{/admin/rooms(week=${w.monday})}" class="on" aria-current="page">주별</a>
+            <a th:href="@{/admin/rooms/month(month=${#temporals.format(w.monday.plusDays(3), 'yyyy-MM')})}">월별</a>
+        </nav>
+        <div class="rv-legend" aria-label="룸 색">
+            <span th:each="r : ${w.rows}"><i th:class="|tone-${r.tone}|"></i><th:block th:text="${r.room.name}">2층</th:block></span>
+            <span><i style="background:var(--danger-bg);border:1px solid var(--danger-border)"></i>시간 겹침</span>
+        </div>
+    </div>
+
+    <section class="card flush" aria-label="룸별 주간 예약">
+        <div class="scroll-x">
+            <table class="t week">
+                <thead><tr><th scope="col">룸</th>
+                    <th scope="col" th:each="d : ${w.days}" th:classappend="${d == today} ? 'today'" th:text="${#temporals.format(d, 'M.d (E)')}">12.1 (월)</th></tr></thead>
+                <tbody>
+                <tr th:if="${w.rows.isEmpty()}"><td colspan="8" class="empty">룸이 없어요. 아래에서 룸을 추가해 주세요.</td></tr>
+                <tr th:each="row : ${w.rows}">
+                    <th scope="row" style="font-size:14px;color:var(--text);background:var(--bg-soft);vertical-align:top;white-space:normal">
+                        <span class="room-name" th:text="${row.room.name}">2층 큰 테이블</span>
+                        <span class="muted small tnum" style="font-weight:500" th:text="|${row.room.capacity}명 · 이번 주 ${row.count}건|">16명</span>
+                        <span class="chip grey" th:unless="${row.room.active}">사용 안 함</span></th>
+                    <td th:each="cell, cs : ${row.days}" th:classappend="${w.days[cs.index] == today} ? 'today'">
+                        <span class="rv-empty" th:if="${cell.isEmpty()}" aria-hidden="true">·</span>
+                        <a class="rv-pill" th:each="s : ${cell}" th:classappend="|tone-${row.tone} ${s.conflict ? 'conflict' : ''}|" th:href="@{/admin/events/{id}(id=${s.event.id})}"
+                           th:title="|${s.event.gathering.name} · ${s.event.title}|">
+                            <span class="tnum" th:text="|${#temporals.format(s.event.startAt, 'HH:mm')}–${#temporals.format(s.event.end, 'HH:mm')}|">14:00–16:00</span>
+                            <b th:text="${s.event.gathering.name}">영어 프리토킹</b>
+                            <small class="tnum"><th:block th:text="|${s.attendees}/${s.event.capacity}명|">9/20명</th:block><th:block th:if="${s.conflict}"> · 시간 겹침</th:block></small>
+                        </a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 룸이 없는 이번 주 일정 -->
+    <section class="card flush" aria-labelledby="h-un">
+        <div class="card-head"><h2 id="h-un">룸 미배정 일정</h2><span class="sub" th:text="|${#lists.size(w.unassigned)}건|">3건</span></div>
+        <div class="table-box">
+            <table class="t">
+                <thead><tr><th>일정</th><th class="num">인원</th><th>룸 · 시간 배정</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${w.unassigned}" th:with="e=${s.event}">
+                    <td class="cell-title"><a th:href="@{/admin/events/{id}(id=${e.id})}"><b th:text="${e.title}">프리토킹</b></a>
+                        <div class="muted small"><th:block th:text="${e.gathering.name}">영어 모임</th:block> ·
+                            <th:block th:text="${#temporals.format(e.startAt, 'M.d (E) HH:mm')}">12.4 14:00</th:block>
+                            <th:block th:if="${e.place}" th:text="| · ${e.place}|"></th:block></div></td>
+                    <td class="num tnum" th:text="|${s.attendees}/${e.capacity}명|">9/20명</td>
+                    <td>
+                        <form class="assign-form" th:action="@{/admin/events/{id}/room(id=${e.id})}" method="post">
+                            <input type="hidden" name="back" th:value="|/admin/rooms?week=${w.monday}|">
+                            <label class="sr-only" th:for="|r-${e.id}|">룸</label>
+                            <select class="select" th:id="|r-${e.id}|" name="roomId" required>
+                                <option th:each="r : ${activeRooms}" th:value="${r.id}" th:disabled="${r.capacity < e.capacity}"
+                                        th:text="|${r.name} (${r.capacity}명)|">2층 큰 테이블</option>
+                            </select>
+                            <input class="input" type="date" name="date" th:value="${e.startAt.toLocalDate()}" aria-label="날짜" required>
+                            <input class="input" type="time" name="start" th:value="${#temporals.format(e.startAt, 'HH:mm')}" aria-label="시작" required>
+                            <input class="input" type="time" name="end" th:value="${#temporals.format(e.end, 'HH:mm')}" aria-label="끝" required>
+                            <button type="submit" class="btn sm primary">배정</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="empty" th:if="${w.unassigned.isEmpty()}">이번 주 일정은 모두 룸이 배정됐어요.</div>
+        </div>
+    </section>
+
+    <!-- 룸 관리 -->
+    <section class="card flush" id="rooms" aria-labelledby="h-rooms">
+        <div class="card-head"><h2 id="h-rooms">룸 관리</h2><span class="sub">인원을 줄이면 이미 배정된 일정 정원보다 작아질 수 없어요.</span></div>
+        <div class="table-box">
+            <table class="t">
+                <thead><tr><th>이름</th><th>인원</th><th>설명</th><th>사용</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${rooms}" th:classappend="${!r.active} ? 'dim'">
+                    <td colspan="5">
+                        <form class="assign-form" th:action="@{/admin/rooms/{id}(id=${r.id})}" method="post">
+                            <input class="input" name="name" th:value="${r.name}" maxlength="30" aria-label="룸 이름" required style="width:180px">
+                            <input class="input" type="number" name="capacity" th:value="${r.capacity}" min="2" max="100" aria-label="인원" required style="width:80px">
+                            <input class="input" name="description" th:value="${r.description}" maxlength="60" aria-label="설명" placeholder="설명" style="flex:1;min-width:160px">
+                            <label class="row small"><input type="checkbox" name="active" value="true" th:checked="${r.active}">사용</label>
+                            <button type="submit" class="btn sm">저장</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <form class="assign-form" style="padding:16px 20px;border-top:1px solid var(--border)" th:action="@{/admin/rooms}" method="post" data-once>
+            <input class="input" name="name" maxlength="30" placeholder="새 룸 이름 (예: 2층 작은 방)" aria-label="새 룸 이름" required style="width:220px">
+            <input class="input" type="number" name="capacity" min="2" max="100" value="8" aria-label="인원" required style="width:80px">
+            <input class="input" name="description" maxlength="60" placeholder="설명 (선택)" aria-label="설명" style="flex:1;min-width:160px">
+            <button type="submit" class="btn sm primary">룸 추가</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

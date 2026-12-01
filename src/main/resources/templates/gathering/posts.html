@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="${board != null ? board.name : '전체'} + ' · ' + ${view.gathering.name}">전체</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px"
+      th:with="gid=${view.gathering.id}, title=${board != null ? board.name : '전체'}">
+    <nav th:replace="~{gathering/fragments :: crumbs(${view}, ${title})}"></nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <div class="gt-main">
+            <div class="row" style="margin-bottom:4px">
+                <h2 class="gt-title" style="margin:0" th:text="${title}">전체</h2>
+                <span class="muted tnum" th:text="|${page.totalElements}개|">30개</span>
+                <span class="spacer"></span>
+                <a class="btn sm" th:if="${view.joined and !view.gathering.closed and (board == null or !board.staffOnly or view.staff)}"
+                   th:href="${board == null} ? @{/gatherings/{id}/posts/new(id=${gid})} : @{/gatherings/{id}/posts/new(id=${gid},board=${board.id})}">
+                    <th:block th:replace="~{fragments/ui :: icon('edit')}"/>글쓰기</a>
+            </div>
+            <p class="muted small" th:if="${board != null and board.staffOnly}">모임장·운영진만 글을 쓸 수 있는 게시판이에요.</p>
+
+            <th:block th:each="r : ${page.content}"><article th:replace="~{gathering/fragments :: postRow(${r}, ${gid})}"></article></th:block>
+            <div class="empty" th:if="${page.content.isEmpty()}">아직 글이 없어요.</div>
+
+            <nav th:replace="~{gathering/fragments :: pager(${page}, ${board == null} ? @{/gatherings/{id}/posts(id=${gid})} : @{/gatherings/{id}/posts(id=${gid},board=${board.id})})}"></nav>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>

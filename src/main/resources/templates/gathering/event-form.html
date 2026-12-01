@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="'일정 만들기 · ' + ${view.gathering.name}">일정 만들기</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px" th:with="gid=${view.gathering.id}">
+    <nav th:replace="~{gathering/fragments :: crumbs(${view}, '일정 만들기')}"></nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <div class="gt-main">
+            <h2 class="gt-title">일정 만들기</h2>
+            <form class="stack" style="gap:18px;max-width:640px" th:action="@{/gatherings/{id}/events(id=${gid})}" th:object="${form}" method="post" data-once>
+                <div class="field">
+                    <label for="title">일정 이름</label>
+                    <input id="title" class="input" th:field="*{title}" maxlength="60" placeholder="예: 12월 첫째 주 영어 프리토킹" required>
+                    <div class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="startAt">날짜 · 시간</label>
+                        <input id="startAt" class="input" type="datetime-local" th:field="*{startAt}" required>
+                        <div class="field-error" th:if="${#fields.hasErrors('startAt')}" th:errors="*{startAt}"></div>
+                    </div>
+                    <div class="field">
+                        <label for="capacity">정원</label>
+                        <input id="capacity" class="input" type="number" min="2" max="100" th:field="*{capacity}" required>
+                        <div class="field-error" th:if="${#fields.hasErrors('capacity')}" th:errors="*{capacity}"></div>
+                    </div>
+                </div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="durationMinutes">진행 시간</label>
+                        <select id="durationMinutes" class="select" th:field="*{durationMinutes}">
+                            <option th:each="m : ${ {60, 90, 120, 150, 180, 240} }" th:value="${m}"
+                                    th:text="${m % 60 == 0} ? |${m / 60}시간| : |${m / 60}시간 ${m % 60}분|">2시간</option>
+                        </select>
+                        <div class="field-error" th:if="${#fields.hasErrors('durationMinutes')}" th:errors="*{durationMinutes}"></div>
+                    </div>
+                    <div class="field">
+                        <label for="roomId">카페 룸 예약 <span class="faint">(선택)</span></label>
+                        <select id="roomId" class="select" th:field="*{roomId}">
+                            <option value="">룸 없이 (장소 직접 적기)</option>
+                            <option th:each="r : ${rooms}" th:value="${r.id}" th:text="|${r.name} · ${r.capacity}명까지|">2층 큰 테이블 · 16명</option>
+                        </select>
+                        <div class="hint">같은 시간에 이미 예약된 룸이면 만들 수 없어요.</div>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="place">장소 메모 <span class="faint">(룸을 고르지 않을 때)</span></label>
+                    <input id="place" class="input" th:field="*{place}" maxlength="40" placeholder="예: 1층 바 좌석">
+                </div>
+                <div class="field">
+                    <label for="description">설명 <span class="faint">(선택)</span></label>
+                    <textarea id="description" class="textarea" th:field="*{description}" rows="5" maxlength="1000"
+                              placeholder="주제, 준비물, 참가비(음료 1잔 주문) 등을 적어 주세요."></textarea>
+                    <div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                </div>
+                <div class="row" style="justify-content:flex-end">
+                    <a class="btn" th:href="@{/gatherings/{id}/events(id=${gid})}">취소</a>
+                    <button type="submit" class="btn primary">만들기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>

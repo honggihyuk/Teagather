@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="${view.gathering.name}">모임</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px" th:with="gid=${view.gathering.id}">
+    <nav th:replace="~{gathering/fragments :: crumbs(${view}, null)}"></nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <div class="gt-main">
+            <!-- 앨범 -->
+            <section class="gt-section" aria-labelledby="h-album">
+                <div class="section-head"><h2 id="h-album">앨범</h2>
+                    <a class="more" th:href="@{/gatherings/{id}/album(id=${gid})}">더보기 ›</a></div>
+                <div class="gt-album" th:unless="${album.isEmpty()}">
+                    <a th:each="i : ${album}" th:href="@{/gatherings/{g}/posts/{p}(g=${gid},p=${i.post.id})}" th:aria-label="|사진이 있는 게시글 보기|">
+                        <img th:src="@{/gatherings/images/{id}(id=${i.id})}" alt="" loading="lazy"></a>
+                </div>
+                <div class="empty-sm muted" th:if="${album.isEmpty()}">아직 사진이 없어요. 모임 사진을 글과 함께 올려 보세요.</div>
+            </section>
+
+            <!-- 멤버 -->
+            <section class="gt-section" aria-labelledby="h-members">
+                <div class="section-head"><h2 id="h-members">멤버 <span class="tnum" th:text="${view.memberCount}">12</span></h2>
+                    <a class="more" th:href="@{/gatherings/{id}/members(id=${gid})}">더보기 ›</a></div>
+                <div class="gt-people">
+                    <div class="gt-person" th:each="m : ${members}">
+                        <span class="avatar" th:text="${m.initials}">에린</span>
+                        <div class="gt-person-text">
+                            <b><th:block th:text="${m.displayName}">Erin</th:block><span class="gt-role" th:if="${m.role.staff}">
+                                <th:block th:replace="~{fragments/ui :: icon('crown')}"/><th:block th:text="${m.role.label}">모임장</th:block></span></b>
+                            <small th:text="${m.greeting ?: (m.role.label + ' · ' + #temporals.format(m.joinedAt, 'yyyy.M.d') + ' 가입')}">한 줄 소개</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 일정 -->
+            <section class="gt-section" aria-labelledby="h-events">
+                <div class="section-head"><h2 id="h-events">일정 <span class="tnum" th:text="${eventCount}">3</span></h2>
+                    <a class="more" th:href="@{/gatherings/{id}/events(id=${gid})}">더보기 ›</a></div>
+                <div class="gt-events" th:unless="${events.isEmpty()}">
+                    <a th:each="e : ${events}" th:href="@{/gatherings/{id}/events(id=${gid})}" style="color:inherit">
+                        <div th:replace="~{gathering/fragments :: eventBrief(${e})}"></div></a>
+                </div>
+                <div class="empty-sm muted" th:if="${events.isEmpty()}">다가오는 일정이 없어요.</div>
+            </section>
+
+            <!-- 게시글 -->
+            <section class="gt-section" id="posts" aria-labelledby="h-posts">
+                <div class="section-head"><h2 id="h-posts">게시글 <span class="tnum" th:text="${view.postCount}">30</span></h2>
+                    <a class="more" th:href="${tab == null} ? @{/gatherings/{id}/posts(id=${gid})} : @{/gatherings/{id}/posts(id=${gid},board=${tab.id})}">더보기 ›</a></div>
+                <div class="gt-tabs">
+                    <a th:href="@{/gatherings/{id}(id=${gid})} + '#posts'" th:classappend="${tab == null} ? 'on'">전체</a>
+                    <a th:each="b : ${view.boards}" th:href="@{/gatherings/{id}(id=${gid},tab=${b.id})} + '#posts'"
+                       th:classappend="${tab != null and tab.id == b.id} ? 'on'" th:text="${b.name}">자유 게시판</a>
+                </div>
+                <th:block th:each="r : ${posts}"><article th:replace="~{gathering/fragments :: postRow(${r}, ${gid})}"></article></th:block>
+                <div class="empty" th:if="${posts.isEmpty()}">아직 글이 없어요.</div>
+            </section>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>

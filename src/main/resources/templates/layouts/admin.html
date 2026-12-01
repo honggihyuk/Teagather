@@ -36,6 +36,15 @@
                     <th:block th:replace="~{fragments/ui :: icon('pie')}"/>고객 분석</a>
             </div>
             <div class="nav-group">
+                <div class="nav-label">모임</div>
+                <a class="nav-item" th:href="@{/admin/rooms}" th:classappend="${#strings.startsWith(u, '/admin/rooms')} ? 'active'">
+                    <th:block th:replace="~{fragments/ui :: icon('calendar')}"/>룸 예약</a>
+                <a class="nav-item" th:href="@{/admin/events}" th:classappend="${#strings.startsWith(u, '/admin/events')} ? 'active'">
+                    <th:block th:replace="~{fragments/ui :: icon('users')}"/>참여 인원</a>
+                <a class="nav-item" th:href="@{/admin/gatherings}" th:classappend="${#strings.startsWith(u, '/admin/gatherings')} ? 'active'">
+                    <th:block th:replace="~{fragments/ui :: icon('crown')}"/>모임 · 모임장</a>
+            </div>
+            <div class="nav-group">
                 <div class="nav-label">메뉴</div>
                 <a class="nav-item" th:href="@{/admin/analysis/menus}" th:classappend="${#strings.startsWith(u, '/admin/analysis/menus')} ? 'active'">
                     <th:block th:replace="~{fragments/ui :: icon('sparkle')}"/>메뉴 판매 분석</a>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head><title>룸 예약 · 월별</title></head>
+<body>
+<nav layout:fragment="crumbs" class="crumbs" aria-label="현재 위치"><span>관리자</span><span class="sep">›</span><span>모임</span><span class="sep">›</span>
+    <a th:href="@{/admin/rooms}">룸 예약</a><span class="sep">›</span><b>월별</b></nav>
+<main layout:fragment="content" class="content" th:with="today=${#temporals.createToday()}, m=${cal.month}">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">룸 예약</h1>
+            <p class="page-sub" th:text="|${m.year}년 ${m.monthValue}월 · 예약 ${cal.total}건${cal.unassigned > 0 ? ' · 룸 미배정 ' + cal.unassigned + '건' : ''}|">2026년 12월 · 예약 8건</p>
+        </div>
+        <div class="actions">
+            <a class="btn" th:href="@{/admin/rooms/month(month=${m.minusMonths(1)},room=${room})}">‹ 지난달</a>
+            <a class="btn" th:href="@{/admin/rooms/month(room=${room})}">이번 달</a>
+            <a class="btn" th:href="@{/admin/rooms/month(month=${m.plusMonths(1)},room=${room})}">다음 달 ›</a>
+        </div>
+    </div>
+
+    <div class="banner red" th:if="${cal.conflicts > 0}" role="alert">
+        <b>이번 달에 시간이 겹치는 예약이 <th:block th:text="${cal.conflicts}">2</th:block>건 있어요.</b> 빨간 일정을 눌러 다른 룸이나 시간으로 옮겨 주세요.
+    </div>
+
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <nav class="segmented" aria-label="보기">
+            <a th:href="@{/admin/rooms(week=${m.atDay(1)})}">주별</a>
+            <a th:href="@{/admin/rooms/month(month=${m},room=${room})}" class="on" aria-current="page">월별</a>
+        </nav>
+        <!-- 룸 고르기 : 전체(미배정 포함) / 룸 하나 -->
+        <nav class="gt-tabs" aria-label="룸" style="margin:0">
+            <a th:href="@{/admin/rooms/month(month=${m})}" th:classappend="${room == null} ? 'on'">전체</a>
+            <a th:each="r : ${rooms}" th:href="@{/admin/rooms/month(month=${m},room=${r.id})}" th:classappend="${room == r.id} ? 'on'">
+                <i th:class="|tone-${tones.get(r.id)}|" style="display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;border:1px solid var(--border)"></i><th:block th:text="${r.name}">2층</th:block></a>
+        </nav>
+    </div>
+
+    <section class="card flush" aria-label="월별 예약 캘린더">
+        <div class="scroll-x">
+            <table class="month-cal" style="min-width:860px">
+                <thead><tr>
+                    <th scope="col">월</th><th scope="col">화</th><th scope="col">수</th><th scope="col">목</th><th scope="col">금</th><th scope="col">토</th><th scope="col" class="sun">일</th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="week : ${cal.weeks}">
+                    <td th:each="day, ds : ${week}" th:classappend="|${!day.inMonth ? 'out' : ''} ${day.date == today ? 'today' : ''} ${ds.index == 6 ? 'sun' : ''}|"
+                        th:attr="aria-label=|${#temporals.format(day.date, 'M월 d일 (E)')} 예약 ${#lists.size(day.slots)}건|">
+                        <a class="d tnum" th:href="@{/admin/rooms(week=${day.date})}" th:text="${day.date.dayOfMonth}"
+                           th:title="|${#temporals.format(day.date, 'M.d')} 주 주간표로|">1</a>
+                        <th:block th:each="s, ss : ${day.slots}" th:if="${ss.index < 4}">
+                            <a class="rv-pill" th:href="@{/admin/events/{id}(id=${s.event.id})}"
+                               th:classappend="|${s.event.room != null ? 'tone-' + tones.get(s.event.room.id) : 'unassigned'} ${s.conflict ? 'conflict' : ''}|"
+                               th:title="|${#temporals.format(s.event.startAt, 'HH:mm')}–${#temporals.format(s.event.end, 'HH:mm')} · ${s.event.room != null ? s.event.room.name : '룸 미배정'} · ${s.event.gathering.name} · ${s.event.title} · ${s.attendees}/${s.event.capacity}명|">
+                                <span class="tnum" th:text="${#temporals.format(s.event.startAt, 'HH:mm')}">14:00</span>
+                                <b th:text="${s.event.gathering.name}">영어 프리토킹</b>
+                            </a>
+                        </th:block>
+                        <a class="more" th:if="${#lists.size(day.slots) > 4}" th:href="@{/admin/events(date=${day.date})}"
+                           th:text="|+${#lists.size(day.slots) - 4}건 더보기|">+2건</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="rv-legend">
+        <span th:each="r : ${rooms}"><i th:class="|tone-${tones.get(r.id)}|"></i><th:block th:text="${r.name}">2층</th:block></span>
+        <span th:if="${room == null}"><i style="background:#fff;border:1px dashed var(--faint)"></i>룸 미배정</span>
+        <span><i style="background:var(--danger-bg);border:1px solid var(--danger-border)"></i>시간 겹침</span>
+        <span>· 날짜를 누르면 그 주 주간표, 일정을 누르면 인원 관리로 가요.</span>
+    </div>
+</main>
+</body>
+</html>

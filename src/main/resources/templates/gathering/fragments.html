@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- 위치 표시 : 모임 › 모임 이름 › (현재 화면) -->
+<nav th:fragment="crumbs(view, here)" class="crumbs" aria-label="현재 위치">
+    <a th:href="@{/gatherings}">모임</a><span class="sep">›</span>
+    <th:block th:if="${here == null}"><b th:text="${view.gathering.name}">영어 회화 모임</b></th:block>
+    <th:block th:if="${here != null}"><a th:href="@{/gatherings/{id}(id=${view.gathering.id})}" th:text="${view.gathering.name}">영어 회화 모임</a>
+        <span class="sep">›</span><b th:text="${here}">전체</b></th:block>
+</nav>
+
+<!-- 왼쪽 : 모임 카드 · 소개 · 가입 · 메뉴 · 게시판 목록 -->
+<aside th:fragment="side(view, active)" class="gt-side" th:with="g=${view.gathering}, nb=${view.noticeBoard}" aria-label="모임 메뉴">
+    <div class="gt-id">
+        <div class="tile sm" th:classappend="|tone-${g.category.tone}|"><th:block th:replace="~{fragments/ui :: icon(${g.category.icon})}"/></div>
+        <div style="min-width:0">
+            <h1 class="gt-name" th:text="${g.name}">영어 회화 모임</h1>
+            <div class="muted small tnum">멤버 <th:block th:text="${view.memberCount}">12</th:block> · 게시글 <th:block th:text="${view.postCount}">34</th:block></div>
+        </div>
+    </div>
+
+    <div class="stack" style="gap:8px">
+        <p class="gt-summary" th:if="${g.summary}" th:text="${g.summary}">한 줄 소개</p>
+        <th:block th:if="${g.intro}">
+            <p class="pre clamp muted" data-clamp th:text="${g.intro}">소개</p>
+            <button type="button" class="link-btn" data-clamp-toggle hidden style="justify-self:start">더보기</button>
+        </th:block>
+    </div>
+
+    <div class="gt-chips">
+        <span class="chip outline" th:if="${g.place}"><th:block th:replace="~{fragments/ui :: icon('pin')}"/><th:block th:text="${g.place}">2층</th:block></span>
+        <span class="chip outline" th:if="${g.regularTime}"><th:block th:replace="~{fragments/ui :: icon('clock')}"/><th:block th:text="${g.regularTime}">매주 토</th:block></span>
+        <span class="chip cream" th:text="${g.category.label}">언어 교환</span>
+        <span class="chip grey" th:if="${g.closed}">닫힌 모임</span>
+    </div>
+
+    <!-- 가입 전 : 가입 폼 (닉네임·한 줄 소개 선택) / 가입 후 : 글쓰기 -->
+    <details class="gt-join" th:if="${!view.joined and !g.closed}">
+        <summary class="btn primary block">모임 가입하기</summary>
+        <form th:action="@{/gatherings/{id}/join(id=${g.id})}" method="post" data-once>
+            <div class="field"><label for="join-nick">모임에서 쓸 이름 <span class="faint">(선택)</span></label>
+                <input id="join-nick" class="input" name="nickname" maxlength="30" placeholder="예: Erin / 연수구"></div>
+            <div class="field"><label for="join-greet">한 줄 소개 <span class="faint">(선택)</span></label>
+                <input id="join-greet" class="input" name="greeting" maxlength="100" placeholder="예: 영어 초보예요, 잘 부탁드려요!"></div>
+            <button type="submit" class="btn primary">가입하기</button>
+        </form>
+    </details>
+    <a class="btn primary block" th:if="${view.joined and !g.closed}" th:href="@{/gatherings/{id}/posts/new(id=${g.id})}">
+        <th:block th:replace="~{fragments/ui :: icon('edit')}"/>글쓰기</a>
+
+    <nav class="gt-nav" aria-label="모임 메뉴">
+        <a class="nav-item" th:classappend="${active == 'home'} ? 'active'" th:href="@{/gatherings/{id}(id=${g.id})}"
+           th:attr="aria-current=${active == 'home'} ? 'page'"><th:block th:replace="~{fragments/ui :: icon('home')}"/>홈</a>
+        <a class="nav-item" th:if="${nb != null}" th:classappend="${active == 'notice'} ? 'active'"
+           th:href="@{/gatherings/{id}/posts(id=${g.id},board=${nb.id})}"><th:block th:replace="~{fragments/ui :: icon('megaphone')}"/>공지사항</a>
+        <a class="nav-item" th:classappend="${active == 'events'} ? 'active'" th:href="@{/gatherings/{id}/events(id=${g.id})}">
+            <th:block th:replace="~{fragments/ui :: icon('calendar')}"/>모임 일정</a>
+        <a class="nav-item" th:classappend="${active == 'album'} ? 'active'" th:href="@{/gatherings/{id}/album(id=${g.id})}">
+            <th:block th:replace="~{fragments/ui :: icon('image')}"/>앨범</a>
+        <a class="nav-item" th:classappend="${active == 'members'} ? 'active'" th:href="@{/gatherings/{id}/members(id=${g.id})}">
+            <th:block th:replace="~{fragments/ui :: icon('users')}"/>멤버</a>
+        <a class="nav-item" th:if="${view.staff}" th:classappend="${active == 'manage'} ? 'active'" th:href="@{/gatherings/{id}/manage(id=${g.id})}">
+            <th:block th:replace="~{fragments/ui :: icon('settings')}"/>모임 관리</a>
+    </nav>
+
+    <nav class="gt-nav" aria-label="게시판">
+        <div class="gt-nav-label">게시판</div>
+        <a class="nav-item" th:classappend="${active == 'all'} ? 'active'" th:href="@{/gatherings/{id}/posts(id=${g.id})}">
+            <th:block th:replace="~{fragments/ui :: icon('doc')}"/>전체</a>
+        <a class="nav-item" th:each="b : ${view.boards}" th:classappend="${active == 'board-' + b.id or (b.notice and active == 'notice')} ? 'active'"
+           th:href="@{/gatherings/{id}/posts(id=${g.id},board=${b.id})}">
+            <th:block th:replace="~{fragments/ui :: icon('doc')}"/><th:block th:text="${b.name}">자유 게시판</th:block></a>
+    </nav>
+
+    <form th:if="${view.joined and !view.owner}" th:action="@{/gatherings/{id}/leave(id=${g.id})}" method="post">
+        <button type="submit" class="btn ghost sm" data-confirm="모임에서 나갈까요?" data-confirm-body="쓴 글과 댓글은 남아 있어요. 다시 가입할 수 있어요."
+                data-confirm-ok="나가기" data-danger>모임 나가기</button>
+    </form>
+</aside>
+
+<!-- 게시글 한 줄 : 본문 3줄 · 작성자 · 시간 · 게시판 · 좋아요 · 댓글 · 첫 사진 -->
+<article th:fragment="postRow(r, gid)" class="gt-post">
+    <a class="gt-post-link" th:href="@{/gatherings/{g}/posts/{p}(g=${gid},p=${r.post.id})}">
+        <div style="min-width:0">
+            <p class="gt-post-text clamp-3" th:text="${r.post.content}">본문</p>
+            <div class="gt-post-meta"><th:block th:text="${r.authorName}">Erin</th:block> · <th:block th:text="${@gatheringTime.ago(r.post.createdAt)}">6시간 전</th:block>
+                · <th:block th:text="${r.post.board.name}">자유 게시판</th:block></div>
+            <div class="gt-counts">
+                <span th:classappend="${r.liked} ? 'on'" th:aria-label="|좋아요 ${r.likes}|"><th:block th:replace="~{fragments/ui :: icon('heart')}"/><th:block th:text="${r.likes}">4</th:block></span>
+                <span th:aria-label="|댓글 ${r.comments}|"><th:block th:replace="~{fragments/ui :: icon('chat')}"/><th:block th:text="${r.comments}">2</th:block></span>
+            </div>
+        </div>
+        <div class="gt-thumb-wrap" th:if="${r.thumbId != null}">
+            <img class="gt-thumb" th:src="@{/gatherings/images/{i}(i=${r.thumbId})}" alt="" loading="lazy">
+            <span class="n" th:if="${#lists.size(r.imageIds) > 1}" th:text="${#lists.size(r.imageIds)}">3</span>
+        </div>
+    </a>
+</article>
+
+<!-- 일정 : 날짜 상자 · 제목 · 상태 · 시간 · 인원 -->
+<div th:fragment="eventBrief(e)" class="gt-event">
+    <div class="gt-date"><small th:text="|${e.event.startAt.monthValue}월|">12월</small><b th:text="${#temporals.format(e.event.startAt, 'dd')}">04</b></div>
+    <div style="min-width:0">
+        <div class="gt-event-title clamp-2" th:text="${e.event.title}">영어 프리토킹</div>
+        <div class="gt-status" th:classappend="${e.past or e.full} ? 'done'" th:text="${e.status}">모집중</div>
+        <div class="gt-event-meta">
+            <span><th:block th:replace="~{fragments/ui :: icon('clock')}"/><th:block th:text="${@gatheringTime.clock(e.event.startAt)}">오후 7:00</th:block></span>
+            <span class="tnum"><th:block th:replace="~{fragments/ui :: icon('users')}"/><th:block th:text="|${e.attendees}/${e.event.capacity}명|">6/20명</th:block></span>
+        </div>
+    </div>
+</div>
+
+<!-- 쪽 넘기기 : page = Spring Page, base = 주소 (쿼리 포함 가능) -->
+<nav th:fragment="pager(page, base)" class="gt-pager" th:if="${page.totalPages > 1}" aria-label="쪽">
+    <a class="btn sm" th:if="${page.hasPrevious()}" th:href="${base + (#strings.contains(base, '?') ? '&' : '?') + 'page=' + (page.number - 1)}">이전</a>
+    <span class="tnum" th:text="|${page.number + 1} / ${page.totalPages}|">1 / 3</span>
+    <a class="btn sm" th:if="${page.hasNext()}" th:href="${base + (#strings.contains(base, '?') ? '&' : '?') + 'page=' + (page.number + 1)}">다음</a>
+</nav>
+
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="'멤버 · ' + ${view.gathering.name}">멤버</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px" th:with="gid=${view.gathering.id}">
+    <nav th:replace="~{gathering/fragments :: crumbs(${view}, '멤버')}"></nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <div class="gt-main">
+            <h2 class="gt-title">멤버 <span class="tnum muted" th:text="${view.memberCount}">12</span></h2>
+
+            <!-- 내 모임 프로필 -->
+            <details class="card soft" th:if="${view.joined}" style="margin-bottom:24px;padding:16px 18px">
+                <summary style="cursor:pointer;font-weight:600">내 모임 프로필 바꾸기</summary>
+                <form class="form-grid" style="margin-top:14px" th:action="@{/gatherings/{id}/profile(id=${gid})}" method="post" data-once>
+                    <div class="field"><label for="p-nick">모임에서 쓸 이름</label>
+                        <input id="p-nick" class="input" name="nickname" maxlength="30" th:value="${view.me.nickname}" th:placeholder="${view.me.member.displayName}"></div>
+                    <div class="field"><label for="p-greet">한 줄 소개</label>
+                        <input id="p-greet" class="input" name="greeting" maxlength="100" th:value="${view.me.greeting}"></div>
+                    <div class="full row" style="justify-content:flex-end"><button type="submit" class="btn primary sm">저장</button></div>
+                </form>
+            </details>
+
+            <div class="gt-people">
+                <div class="gt-person" th:each="m : ${members}">
+                    <span class="avatar" th:text="${m.initials}">에린</span>
+                    <div class="gt-person-text">
+                        <b><th:block th:text="${m.displayName}">Erin</th:block><span class="gt-role" th:if="${m.role.staff}">
+                            <th:block th:replace="~{fragments/ui :: icon('crown')}"/><th:block th:text="${m.role.label}">모임장</th:block></span>
+                            <span class="chip cream" th:if="${view.me != null and m.id == view.me.id}" style="margin-left:4px">나</span></b>
+                        <small th:text="${m.greeting ?: #temporals.format(m.joinedAt, 'yyyy.M.d') + ' 가입'}">한 줄 소개</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>

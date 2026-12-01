@@ -17,6 +17,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
@@ -64,6 +65,13 @@ public class GlobalExceptionHandler {
         String rid = rid();
         log.warn("=======> 일시적 혼잡 [{}] {} : {}", rid, req.getRequestURI(), e.getClass().getSimpleName());
         return view(req, res, model, HttpStatus.SERVICE_UNAVAILABLE, "요청이 몰려 잠시 처리하지 못했어요. 잠시 후 다시 시도해 주세요. (요청 번호 " + rid + ")");
+    }
+
+    // 업로드 크기 초과 (spring.servlet.multipart.*) : 모임 사진
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public String tooLarge(HttpServletRequest req, HttpServletResponse res, Model model) {
+        log.info("=======> 업로드 크기 초과 : {}", req.getRequestURI());
+        return view(req, res, model, HttpStatus.CONTENT_TOO_LARGE, "사진이 너무 커요. 한 장 10MB, 한 번에 10장까지 올릴 수 있어요.");
     }
 
     @ExceptionHandler(EntityNotFoundException.class)

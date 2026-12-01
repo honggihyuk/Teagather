@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head><title>모임 · 모임장</title></head>
+<body>
+<nav layout:fragment="crumbs" class="crumbs" aria-label="현재 위치"><span>관리자</span><span class="sep">›</span><span>모임</span><span class="sep">›</span><b>모임 · 모임장</b></nav>
+<main layout:fragment="content" class="content">
+    <div class="page-header">
+        <div><h1 class="page-title">모임 · 모임장</h1>
+            <p class="page-sub">모임을 골라 모임장과 멤버를 지정해요. 관리자는 모든 모임을 관리할 수 있어요.</p></div>
+    </div>
+    <section class="card flush">
+        <div class="table-box">
+            <table class="t">
+                <thead><tr><th>모임</th><th>모임장</th><th class="num">멤버</th><th class="num">게시글</th><th class="num">일정</th><th>상태</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${rows}" th:with="g=${r.gathering}" th:classappend="${g.closed} ? 'dim'">
+                    <td class="cell-title"><a th:href="@{/admin/gatherings/{id}(id=${g.id})}"><b th:text="${g.name}">영어 모임</b></a>
+                        <div class="muted small" th:text="${g.category.label}">언어 교환</div></td>
+                    <td th:text="${g.owner.displayName}">김민준</td>
+                    <td class="num" th:text="${r.members}">24</td>
+                    <td class="num" th:text="${r.posts}">6</td>
+                    <td class="num" th:text="${r.events}">4</td>
+                    <td><span class="chip" th:classappend="${g.closed} ? 'grey' : 'cream'" th:text="${g.closed} ? '닫힘' : '운영 중'">운영 중</span></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="empty" th:if="${rows.isEmpty()}">아직 모임이 없어요.</div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

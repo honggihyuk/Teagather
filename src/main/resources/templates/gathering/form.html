@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title>모임 만들기</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:24px;max-width:760px">
+    <nav class="crumbs" aria-label="현재 위치"><a th:href="@{/gatherings}">모임</a><span class="sep">›</span><b>모임 만들기</b></nav>
+    <div class="page-header"><div><h1 class="page-title">모임 만들기</h1>
+        <p class="page-sub">만든 사람이 모임장이 돼요. 자유 게시판 · 공지사항 · 가입인사 · 모임 후기 게시판이 함께 만들어져요.</p></div></div>
+
+    <form class="card stack" style="gap:18px" th:action="@{/gatherings}" th:object="${form}" method="post" data-once>
+        <div class="field">
+            <label for="name">모임 이름</label>
+            <input id="name" class="input" th:field="*{name}" maxlength="40" placeholder="예: 토요일 영어 프리토킹" required>
+            <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+        </div>
+        <div class="field">
+            <span class="label">모임 종류</span>
+            <div class="check-grid">
+                <label class="check" th:each="c : ${categories}">
+                    <input type="radio" th:field="*{category}" th:value="${c.name()}"><span th:text="${c.label}">언어 교환</span></label>
+            </div>
+            <div class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></div>
+        </div>
+        <div class="field">
+            <label for="summary">한 줄 소개 <span class="faint">(선택)</span></label>
+            <input id="summary" class="input" th:field="*{summary}" maxlength="60" placeholder="예: 원어민과 함께하는 부담 없는 영어 대화">
+            <div class="field-error" th:if="${#fields.hasErrors('summary')}" th:errors="*{summary}"></div>
+        </div>
+        <div class="field">
+            <label for="intro">소개 <span class="faint">(선택)</span></label>
+            <textarea id="intro" class="textarea" th:field="*{intro}" maxlength="2000" rows="6"
+                      placeholder="어떤 모임인지, 누가 오면 좋은지, 진행 방식 등을 적어 주세요."></textarea>
+            <div class="field-error" th:if="${#fields.hasErrors('intro')}" th:errors="*{intro}"></div>
+        </div>
+        <div class="form-grid">
+            <div class="field">
+                <label for="place">모이는 곳 <span class="faint">(선택)</span></label>
+                <input id="place" class="input" th:field="*{place}" maxlength="40" placeholder="예: Teagather 2층 큰 테이블">
+            </div>
+            <div class="field">
+                <label for="regularTime">정기 모임 <span class="faint">(선택)</span></label>
+                <input id="regularTime" class="input" th:field="*{regularTime}" maxlength="40" placeholder="예: 매주 토 오후 2시">
+            </div>
+        </div>
+        <div class="field">
+            <label for="nickname">이 모임에서 쓸 내 이름 <span class="faint">(선택)</span></label>
+            <input id="nickname" class="input" th:field="*{nickname}" maxlength="30" placeholder="비우면 회원 이름을 써요">
+            <div class="field-error" th:if="${#fields.hasErrors('nickname')}" th:errors="*{nickname}"></div>
+        </div>
+        <div class="row" style="justify-content:flex-end">
+            <a class="btn" th:href="@{/gatherings}">취소</a>
+            <button type="submit" class="btn primary">모임 만들기</button>
+        </div>
+    </form>
+</main>
+</body>
+</html>

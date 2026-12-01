@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title th:text="'모임 관리 · ' + ${view.gathering.name}">모임 관리</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:20px" th:with="gid=${view.gathering.id}">
+    <nav th:replace="~{gathering/fragments :: crumbs(${view}, '모임 관리')}"></nav>
+    <div class="gt-layout">
+        <aside th:replace="~{gathering/fragments :: side(${view}, ${active})}"></aside>
+
+        <div class="gt-main">
+            <h2 class="gt-title">모임 관리</h2>
+
+            <!-- 정보 -->
+            <section class="gt-section" aria-labelledby="h-info">
+                <div class="section-head"><h2 id="h-info">모임 정보</h2></div>
+                <form class="stack" style="gap:16px" th:action="@{/gatherings/{id}/manage/info(id=${gid})}" th:object="${form}" method="post" data-once>
+                    <div class="form-grid">
+                        <div class="field"><label for="name">모임 이름</label>
+                            <input id="name" class="input" th:field="*{name}" maxlength="40" required></div>
+                        <div class="field"><label for="category">모임 종류</label>
+                            <select id="category" class="select" th:field="*{category}">
+                                <option th:each="c : ${categories}" th:value="${c.name()}" th:text="${c.label}">언어 교환</option>
+                            </select></div>
+                        <div class="field full"><label for="summary">한 줄 소개</label>
+                            <input id="summary" class="input" th:field="*{summary}" maxlength="60"></div>
+                        <div class="field full"><label for="intro">소개</label>
+                            <textarea id="intro" class="textarea" th:field="*{intro}" rows="6" maxlength="2000"></textarea></div>
+                        <div class="field"><label for="place">모이는 곳</label>
+                            <input id="place" class="input" th:field="*{place}" maxlength="40"></div>
+                        <div class="field"><label for="regularTime">정기 모임</label>
+                            <input id="regularTime" class="input" th:field="*{regularTime}" maxlength="40"></div>
+                    </div>
+                    <div class="row" style="justify-content:flex-end"><button type="submit" class="btn primary">저장</button></div>
+                </form>
+            </section>
+
+            <!-- 게시판 -->
+            <section class="gt-section" id="boards" aria-labelledby="h-boards">
+                <div class="section-head"><h2 id="h-boards">게시판</h2><p class="muted small" style="margin-left:8px">게시판을 지우면 그 글은 기본 게시판으로 옮겨요.</p></div>
+                <div class="card flush">
+                    <div class="table-box">
+                        <table class="t">
+                            <thead><tr><th>이름</th><th>글쓰기</th><th></th></tr></thead>
+                            <tbody>
+                            <tr th:each="b : ${view.boards}">
+                                <td class="cell-title"><b th:text="${b.name}">자유 게시판</b>
+                                    <span class="chip grey" th:if="${b.defaultBoard}">기본</span>
+                                    <span class="chip cream" th:if="${b.notice}">공지</span></td>
+                                <td th:text="${b.staffOnly} ? '모임장·운영진' : '모든 멤버'">모든 멤버</td>
+                                <td class="num">
+                                    <form th:unless="${b.defaultBoard}" th:action="@{/gatherings/{g}/manage/boards/{b}/delete(g=${gid},b=${b.id})}" method="post" class="inline">
+                                        <button type="submit" class="btn sm ghost" th:attr="data-confirm=|'${b.name}' 게시판을 지울까요?|"
+                                                data-confirm-body="글은 기본 게시판으로 옮겨져요." data-confirm-ok="지우기" data-danger>지우기</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <form class="inline-form" style="margin-top:14px" th:action="@{/gatherings/{id}/manage/boards(id=${gid})}" method="post" data-once>
+                    <div class="field"><label for="b-name">새 게시판</label>
+                        <input id="b-name" class="input" name="name" maxlength="20" placeholder="예: 스터디 자료" required></div>
+                    <label class="check" style="height:40px"><input type="checkbox" name="staffOnly" value="true">운영진만 글쓰기</label>
+                    <button type="submit" class="btn">추가</button>
+                </form>
+            </section>
+
+            <!-- 멤버 -->
+            <section class="gt-section" id="members" aria-labelledby="h-mem">
+                <div class="section-head"><h2 id="h-mem">멤버 <span class="tnum" th:text="${view.memberCount}">12</span></h2></div>
+                <div class="card flush">
+                    <div class="table-box">
+                        <table class="t">
+                            <thead><tr><th>멤버</th><th>역할</th><th>가입일</th><th></th></tr></thead>
+                            <tbody>
+                            <tr th:each="m : ${members}">
+                                <td class="cell-title"><b th:text="${m.displayName}">Erin</b>
+                                    <div class="muted small" th:text="${m.member.username}">customer1</div></td>
+                                <td>
+                                    <form th:if="${view.owner and m.id != view.me.id}" th:action="@{/gatherings/{g}/manage/members/{r}/role(g=${gid},r=${m.id})}" method="post" class="inline">
+                                        <label class="sr-only" th:for="|role-${m.id}|">역할</label>
+                                        <select class="select" th:id="|role-${m.id}|" name="role" data-auto-submit style="height:32px;width:auto">
+                                            <option value="MEMBER" th:selected="${m.role.name() == 'MEMBER'}">멤버</option>
+                                            <option value="MANAGER" th:selected="${m.role.name() == 'MANAGER'}">운영진</option>
+                                        </select>
+                                    </form>
+                                    <span th:unless="${view.owner and m.id != view.me.id}" th:text="${m.role.label}">모임장</span>
+                                </td>
+                                <td class="tnum" th:text="${#temporals.format(m.joinedAt, 'yyyy.M.d')}">2026.11.2</td>
+                                <td class="num">
+                                    <div class="row" style="justify-content:flex-end" th:if="${m.id != view.me.id and m.role.name() != 'OWNER'}">
+                                        <form th:if="${view.owner}" th:action="@{/gatherings/{g}/manage/members/{r}/role(g=${gid},r=${m.id})}" method="post" class="inline">
+                                            <input type="hidden" name="role" value="OWNER">
+                                            <button type="submit" class="btn sm ghost" th:attr="data-confirm=|${m.displayName} 님에게 모임장을 넘길까요?|"
+                                                    data-confirm-body="나는 운영진이 돼요." data-confirm-ok="넘기기">모임장 넘기기</button>
+                                        </form>
+                                        <form th:if="${view.owner or m.role.name() == 'MEMBER'}" th:action="@{/gatherings/{g}/manage/members/{r}/remove(g=${gid},r=${m.id})}" method="post" class="inline">
+                                            <button type="submit" class="btn sm danger" th:attr="data-confirm=|${m.displayName} 님을 내보낼까요?|"
+                                                    data-confirm-body="쓴 글은 남아 있어요. 다시 가입할 수 있어요." data-confirm-ok="내보내기" data-danger>내보내기</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 모임 닫기 -->
+            <section class="gt-section" th:if="${view.owner}" aria-labelledby="h-close">
+                <div class="section-head"><h2 id="h-close">모임 닫기</h2></div>
+                <div class="banner red row" style="justify-content:space-between;flex-wrap:wrap">
+                    <span>닫으면 목록에서 사라지고, 멤버만 지난 글을 볼 수 있어요. 새 글·가입은 막혀요.</span>
+                    <form th:action="@{/gatherings/{id}/manage/close(id=${gid})}" method="post" class="inline">
+                        <button type="submit" class="btn sm danger" data-confirm="모임을 닫을까요?" data-confirm-body="되돌릴 수 없어요." data-confirm-ok="모임 닫기" data-danger>모임 닫기</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+<th:block layout:fragment="script"><script th:src="@{/js/gathering.js}"></script></th:block>
+</body>
+</html>
