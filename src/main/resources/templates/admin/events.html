@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head><title>참여 인원</title></head>
+<body>
+<nav layout:fragment="crumbs" class="crumbs" aria-label="현재 위치"><span>관리자</span><span class="sep">›</span><span>모임</span><span class="sep">›</span><b>참여 인원</b></nav>
+<main layout:fragment="content" class="content">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">참여 인원</h1>
+            <p class="page-sub" th:text="|${#temporals.format(date, 'yyyy년 M월 d일 (E)')} · 모임 일정 ${#lists.size(lines)}건|">12월 1일</p>
+        </div>
+        <form class="actions" th:action="@{/admin/events}" method="get">
+            <a class="btn" th:href="@{/admin/events(date=${date.minusDays(1)})}">‹ 전날</a>
+            <label class="sr-only" for="date">날짜</label>
+            <input class="input" id="date" type="date" name="date" th:value="${date}" data-auto-submit style="width:auto">
+            <a class="btn" th:href="@{/admin/events}">오늘</a>
+            <a class="btn" th:href="@{/admin/events(date=${date.plusDays(1)})}">다음날 ›</a>
+        </form>
+    </div>
+
+    <section class="card flush">
+        <div class="table-box">
+            <table class="t">
+                <thead><tr><th>시간</th><th>일정</th><th>룸</th><th class="num">신청 / 정원</th><th class="num">출석</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="l : ${lines}" th:with="e=${l.event}">
+                    <td class="tnum nowrap" th:text="|${#temporals.format(e.startAt, 'HH:mm')}–${#temporals.format(e.end, 'HH:mm')}|">14:00–16:00</td>
+                    <td class="cell-title"><a th:href="@{/admin/events/{id}(id=${e.id})}"><b th:text="${e.title}">프리토킹</b></a>
+                        <div class="muted small" th:text="${e.gathering.name}">영어 모임</div></td>
+                    <td><span th:if="${e.room}" th:text="${e.room.name}">2층</span><span class="chip red" th:unless="${e.room}">미배정</span></td>
+                    <td class="num"><span class="tnum" th:classappend="${l.full} ? 'brown'" th:text="|${l.applied} / ${e.capacity}|">9 / 20</span>
+                        <div class="progress" style="margin-top:6px;width:100px;margin-left:auto"><i th:style="|width:${l.applied * 100 / e.capacity}%|"></i></div></td>
+                    <td class="num tnum" th:text="${l.attended}">0</td>
+                    <td class="num"><a class="btn sm" th:href="@{/admin/events/{id}(id=${e.id})}">인원 관리</a></td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="empty" th:if="${lines.isEmpty()}">이 날은 모임 일정이 없어요.</div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

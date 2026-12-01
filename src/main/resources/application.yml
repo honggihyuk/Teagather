@@ -2,7 +2,7 @@
 # Port & Project Name
 ####################################
 server:
-  port: 8080
+  port: 8090
 
 spring:
   application:
@@ -47,6 +47,10 @@ spring:
   servlet:
     encoding:
       charset: UTF-8
+    # 모임 게시글 사진 : 한 장 10MB, 한 번에 10장
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 105MB
 
 ####################################
 # 운영 지표 (ADMIN 만 접근)
@@ -75,6 +79,11 @@ app:
   seed:
     enabled: true
     customer-password: "1234"
+
+  # 모임 게시글 사진 : static 밖 폴더에 저장하고 /gatherings/images/{id} 로만 내려준다
+  gathering:
+    upload-dir: data/uploads/gathering
+    max-image-mb: 10
 
   # PyTorch 분석 (analytics/teagather_analysis.py)
   analysis:

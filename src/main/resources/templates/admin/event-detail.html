@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head><title th:text="${e.title}">일정</title></head>
+<body>
+<nav layout:fragment="crumbs" class="crumbs" aria-label="현재 위치"><span>관리자</span><span class="sep">›</span>
+    <a th:href="@{/admin/events(date=${e.startAt.toLocalDate()})}">참여 인원</a><span class="sep">›</span><b th:text="${e.title}">일정</b></nav>
+<main layout:fragment="content" class="content" th:with="applied=${#lists.size(attendees)}">
+    <div class="page-header">
+        <div>
+            <div class="eyebrow"><a th:href="@{/admin/gatherings/{id}(id=${e.gathering.id})}" th:text="${e.gathering.name}">영어 모임</a></div>
+            <h1 class="page-title" th:text="${e.title}">프리토킹</h1>
+            <p class="page-sub">
+                <th:block th:text="|${#temporals.format(e.startAt, 'yyyy.M.d (E) HH:mm')}–${#temporals.format(e.end, 'HH:mm')}|">12.4 14:00–16:00</th:block>
+                · <th:block th:text="${e.room != null ? e.room.name : '룸 미배정'}">2층</th:block>
+                <span class="chip grey" th:if="${e.canceled}">취소된 일정</span>
+            </p>
+        </div>
+    </div>
+
+    <div class="grid grid-3">
+        <div class="card kpi"><div class="label">신청</div><div class="value brown tnum"><th:block th:text="${applied}">9</th:block><small th:text="|/ ${e.capacity}명|">/ 20명</small></div>
+            <div class="progress brown" style="margin-top:10px"><i th:style="|width:${applied * 100 / e.capacity}%|"></i></div></div>
+        <div class="card kpi"><div class="label">출석</div>
+            <div class="value tnum" th:text="${#lists.size(attendees.?[status.name() == 'ATTENDED'])}">0</div>
+            <div class="foot" th:text="|불참 ${#lists.size(attendees.?[status.name() == 'NO_SHOW'])}명|">불참 0명</div></div>
+        <form class="card stack" style="gap:8px" th:action="@{/admin/events/{id}/capacity(id=${e.id})}" method="post">
+            <label class="label" for="cap">정원</label>
+            <div class="row"><input id="cap" class="input" type="number" name="capacity" th:min="${applied > 2 ? applied : 2}"
+                                    th:max="${e.room != null ? e.room.capacity : 100}" th:value="${e.capacity}" style="width:100px">
+                <button type="submit" class="btn sm">바꾸기</button></div>
+            <span class="hint muted small" th:text="${e.room != null} ? |신청 ${applied}명 이상, ${e.room.name} ${e.room.capacity}명 이하| : |신청 ${applied}명 이상|">범위</span>
+        </form>
+    </div>
+
+    <!-- 룸 · 시간 -->
+    <section class="card" aria-labelledby="h-room">
+        <div class="card-head"><h2 id="h-room">룸 · 시간</h2><span class="sub">같은 룸 같은 시간에 다른 예약이 있으면 저장되지 않아요.</span></div>
+        <form class="assign-form" th:action="@{/admin/events/{id}/room(id=${e.id})}" method="post">
+            <input type="hidden" name="back" th:value="|/admin/events/${e.id}|">
+            <label class="sr-only" for="roomId">룸</label>
+            <select class="select" id="roomId" name="roomId">
+                <option value="">룸 없이</option>
+                <option th:each="r : ${rooms}" th:value="${r.id}" th:selected="${e.room != null and e.room.id == r.id}"
+                        th:text="|${r.name} (${r.capacity}명)|">2층</option>
+            </select>
+            <input class="input" type="date" name="date" th:value="${e.startAt.toLocalDate()}" aria-label="날짜" required>
+            <input class="input" type="time" name="start" th:value="${#temporals.format(e.startAt, 'HH:mm')}" aria-label="시작" required>
+            <span class="muted">~</span>
+            <input class="input" type="time" name="end" th:value="${#temporals.format(e.end, 'HH:mm')}" aria-label="끝" required>
+            <button type="submit" class="btn sm primary">저장</button>
+            <a class="btn sm ghost" th:href="@{/admin/rooms(week=${e.startAt.toLocalDate()})}">주간표 보기</a>
+        </form>
+    </section>
+
+    <!-- 참석자 -->
+    <section class="card flush" aria-labelledby="h-att">
+        <div class="card-head"><h2 id="h-att">참석자</h2>
+            <span class="sub">출석·불참은 시작 1시간 전부터 체크할 수 있어요.</span></div>
+        <div class="table-box">
+            <table class="t">
+                <thead><tr><th>회원</th><th>신청</th><th>상태</th><th>출석 체크</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="a : ${attendees}" th:id="|a${a.id}|">
+                    <td class="cell-title"><b th:text="${a.member.displayName}">김민준</b>
+                        <div class="muted small" th:text="${a.member.username}">customer1</div></td>
+                    <td class="tnum"><th:block th:text="${#temporals.format(a.joinedAt, 'M.d HH:mm')}">11.30</th:block>
+                        <span class="chip grey" th:if="${a.adminAdded}">관리자</span></td>
+                    <td><span th:replace="~{fragments/ui :: chip(${a.status.chip}, ${a.status.label})}"></span>
+                        <div class="faint small tnum" th:if="${a.checkedAt}" th:text="${#temporals.format(a.checkedAt, 'HH:mm')}">14:02</div></td>
+                    <td>
+                        <form class="row" th:action="@{/admin/events/{id}/attendees/{aid}/status(id=${e.id},aid=${a.id})}" method="post">
+                            <button th:each="s : ${statuses}" type="submit" name="status" th:value="${s.name()}" class="btn sm"
+                                    th:classappend="${a.status == s} ? 'soft'" th:aria-pressed="${a.status == s}" th:text="${s.label}">출석</button>
+                        </form>
+                    </td>
+                    <td class="num">
+                        <form th:action="@{/admin/events/{id}/attendees/{aid}/remove(id=${e.id},aid=${a.id})}" method="post" class="inline">
+                            <button type="submit" class="btn sm danger" th:attr="data-confirm=|${a.member.displayName} 님을 참석자에서 뺄까요?|"
+                                    data-confirm-ok="빼기" data-danger>빼기</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <div class="empty" th:if="${attendees.isEmpty()}">아직 신청한 사람이 없어요.</div>
+        </div>
+        <form class="assign-form" style="padding:16px 20px;border-top:1px solid var(--border)" th:action="@{/admin/events/{id}/attendees(id=${e.id})}" method="post" data-once>
+            <label class="label" for="add">참석자 넣기</label>
+            <select class="select" id="add" name="memberId" required th:disabled="${candidates.isEmpty()}">
+                <option th:each="m : ${candidates}" th:value="${m.member.id}" th:text="|${m.displayName} (${m.member.username})|">민준</option>
+            </select>
+            <button type="submit" class="btn sm primary" th:disabled="${candidates.isEmpty() or applied >= e.capacity}">넣기</button>
+            <span class="muted small" th:if="${candidates.isEmpty()}">모임 멤버가 모두 신청했어요.</span>
+            <span class="muted small" th:if="${!candidates.isEmpty() and applied >= e.capacity}">정원이 찼어요. 정원을 먼저 늘려 주세요.</span>
+        </form>
+    </section>
+</main>
+</body>
+</html>

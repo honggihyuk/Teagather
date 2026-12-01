@@ -67,6 +67,17 @@
 | C8 | `/member/login` | member/login | MemberController#login | (param error/logout/wrongPage) | 고객 로그인 | ✅ |
 | C9 | `/member/signup` | member/signup | MemberController#signupForm | signupForm | 회원가입 | ✅ |
 | C10 | `/me` | member/me | MeController#me | loginMember, recommended | 내 정보 · 등급 · 포인트 · 추천 | ✅ |
+| G1 | `/gatherings?category=&q=` | gathering/list | GatheringController#list | mine, cards, categories | 모임 목록 (내 모임 · 둘러보기) | ✅ |
+| G2 | `/gatherings/new` | gathering/form | GatheringController#createForm | form, categories | 모임 만들기 | ✅ |
+| G3 | `/gatherings/{gid}?tab=` | gathering/home | GatheringController#home | view, album, members, events, posts, tab | 모임 홈 (앨범 · 멤버 · 일정 · 게시글 탭) | ✅ |
+| G4 | `/gatherings/{gid}/posts?board=&page=` | gathering/posts | GatheringPostController#list | view, board, page | 게시글 (전체 / 게시판별) | ✅ |
+| G5 | `/gatherings/{gid}/posts/new?board=`, `/posts/{pid}/edit` | gathering/post-form | GatheringPostController | view, boardId, content, row | 글쓰기 · 고치기 (사진 10장) | ✅ |
+| G6 | `/gatherings/{gid}/posts/{pid}` | gathering/post-detail | GatheringPostController#detail | view, row, comments | 게시글 상세 · 좋아요 · 댓글 | ✅ |
+| G7 | `/gatherings/{gid}/events?open=` | gathering/events | GatheringEventController#list | view, upcoming, past, attendees | 모임 일정 · 참석 신청 | ✅ |
+| G8 | `/gatherings/{gid}/events/new` | gathering/event-form | GatheringEventController#createForm | view, form | 일정 만들기 (운영진) | ✅ |
+| G9 | `/gatherings/{gid}/members` | gathering/members | GatheringController#members | view, members | 멤버 · 내 모임 프로필 | ✅ |
+| G10 | `/gatherings/{gid}/album?page=` | gathering/album | GatheringController#album | view, page | 앨범 (게시글 사진 모음) | ✅ |
+| G11 | `/gatherings/{gid}/manage` | gathering/manage | GatheringController#manage | view, form, members | 모임 관리 (정보 · 게시판 · 역할 · 닫기) | ✅ |
 
 ### 3-2. 관리자
 
@@ -195,6 +206,44 @@
 - KPI : 매출 합계(갈색) · 주문 수 · 객단가 · 할인 금액.
 - 일별 매출 막대 · 시간대별(7–22시) 막대 · 카테고리별 비율 막대 · 메뉴별 표(수량 · 매출 · 비중 · 할인 판매 비율). 취소 주문은 빠진다.
 - **CSV 내려받기** `GET /admin/sales.csv?days=` (UTF-8 BOM).
+
+### 모임 (`com.teagather.gathering`, InhaWorks chat 모듈의 방·참여자·첨부 구조를 따름)
+
+| 엔티티 | 핵심 |
+|---|---|
+| `Gathering` | 이름 · 한 줄 소개 · 소개 · 종류(`GatheringCategory`) · 모이는 곳 · 정기 모임 · 모임장 · closed |
+| `GatheringMember` | (모임, 회원) unique, 역할 `OWNER/MANAGER/MEMBER`, 모임 닉네임 · 한 줄 소개, 나가면 active=false |
+| `GatheringBoard` | 기본(자유 게시판, 못 지움) · 공지(staffOnly, notice) · 가입인사 · 모임 후기 + 운영진이 추가 (최대 12) |
+| `GatheringPost` / `GatheringPostImage` | 제목 없는 본문(4000자) + 사진 10장. 지우면 deleted=true, 사진 파일은 커밋 뒤 삭제 |
+| `GatheringComment` · `GatheringPostLike` | 좋아요 (글, 회원) unique — `on=true/false` 멱등 |
+| `GatheringEvent` · `GatheringEventAttendee` | 정원. 참석 신청은 일정 행 `PESSIMISTIC_WRITE` 잠금 후 인원 확인 |
+
+| 권한 | 누가 |
+|---|---|
+| 모임 화면 보기 | 로그인한 누구나 (닫힌 모임은 멤버만) |
+| 글 · 댓글 · 좋아요 · 일정 참석 | 가입한 멤버 |
+| 공지 글 · 일정 만들기/취소 · 정보/게시판 관리 · 멤버 내보내기 | 모임장 · 운영진 (운영진은 일반 멤버만 내보냄) |
+| 운영진 지정 · 모임장 넘기기 · 모임 닫기 | 모임장 (모임장은 넘긴 뒤에만 나갈 수 있음) |
+| 글 고치기 / 지우기 | 작성자 / 작성자 · 운영진 |
+
+POST 엔드포인트 : `/gatherings`, `/{gid}/join` · `/leave` · `/profile`, `/{gid}/posts`, `/posts/{pid}/edit` · `/delete` · `/like`(Accept JSON 이면 `{liked,count}`) · `/comments` · `/comments/{cid}/delete`, `/{gid}/events` · `/events/{eid}/attend` · `/unattend` · `/cancel`, `/{gid}/manage/info` · `/manage/boards` · `/manage/boards/{bid}/delete` · `/manage/members/{rowId}/role` · `/remove` · `/manage/close`.
+
+#### 관리자 : 룸 예약 · 참여 인원 · 모임장/멤버 지정 (InhaWorks attendance 관리자 화면 구성)
+
+| URL (GET) | 템플릿 | 목적 |
+|---|---|---|
+| `/admin/rooms?week=` | admin/rooms | 룸 × 월~일 주간표 (InhaWorks 스케줄 리스트), 시간 겹침 빨간 표시, 룸 미배정 일정 배정 폼, 룸 추가/수정/사용 중지 |
+| `/admin/rooms/month?month=yyyy-MM&room=` | admin/rooms-month | 월별 캘린더 (InhaWorks 스케줄 캘린더) : 월~일 6주 칸, 룸 색 띠, 룸 필터(전체는 미배정 점선 포함), 날짜 → 그 주 주간표, 일정 → 인원 관리 |
+| `/admin/events?date=` | admin/events | 날짜별 모임 일정 (InhaWorks 출퇴근 현황) : 시간 · 룸 · 신청/정원 · 출석 수 |
+| `/admin/events/{id}` | admin/event-detail | 룸·시간 바꾸기, 정원, 참석자 넣기/빼기, 출석 · 불참 체크 (시작 1시간 전부터) |
+| `/admin/gatherings` · `/admin/gatherings/{gid}` | admin/gatherings · gathering-detail | 모임 목록, 아이디로 멤버/운영진/모임장 지정, 역할 변경, 내보내기, 닫기/다시 열기 |
+
+- **룸 겹침 규칙** : 같은 룸에서 `[시작, 끝)` 이 겹치면 저장하지 않는다 (14–16 과 16–18 은 허용). 룸 행을 `PESSIMISTIC_WRITE` 로 잠근 뒤 확인 → 동시에 같은 룸을 잡아도 하나만 성공. 관리자 배정과 고객 일정 만들기(룸 선택)가 같은 `RoomReservationService.reserve` 를 쓴다.
+- **인원** : 일정 정원 ≤ 룸 인원. 정원은 현재 신청 수 이상. 관리자가 넣는 참석자도 일정 행을 잠그고 정원을 확인한다. 그 모임 멤버만 넣을 수 있다.
+- **모임장 지정** : 모임장은 한 명. 관리자가 새 모임장을 지정하면(멤버가 아니면 넣으면서) 이전 모임장은 운영진이 된다. 모임장은 내보낼 수 없다. 관리자 계정은 모임 멤버가 될 수 없다.
+- 엔티티 추가 : `CafeRoom`(이름 unique · 인원 · 사용), `GatheringEvent.room/endAt`, `GatheringEventAttendee.status(신청/출석/불참)/checkedAt/addedByAdmin`. 새 컬럼은 모두 NULL 허용 (데이터가 있는 표에 `ddl-auto: update` 로 더하기 위해).
+
+사진 : `app.gathering.upload-dir`(기본 `data/uploads/gathering`, static 밖)에 UUID 이름으로 저장, 매직 바이트로 jpg/png/gif/webp 만, `GET /gatherings/images/{id}` 로만 (로그인 필요, `nosniff`, 지운 글은 404). 예시 데이터 : `GatheringSeeder` 가 모임 3개(영어 프리토킹 · 보드게임 · 일본어 교환)를 한 번 만든다.
 
 ---
 

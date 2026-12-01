@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/shop}">
+<head><title>모임</title></head>
+<body>
+<main layout:fragment="content" class="shop-main" style="gap:32px">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">모임</h1>
+            <p class="page-sub">Teagather 에서 만나는 언어 교환 · 취미 모임이에요. 차 한 잔과 함께 이야기 나눠요.</p>
+        </div>
+        <a class="btn primary" th:href="@{/gatherings/new}"><th:block th:replace="~{fragments/ui :: icon('plus')}"/>모임 만들기</a>
+    </div>
+
+    <section th:if="${!mine.isEmpty()}" aria-labelledby="mine-title">
+        <div class="section-head"><h2 id="mine-title">내 모임</h2></div>
+        <div class="gt-cards">
+            <a class="gt-card" th:each="c : ${mine}" th:href="@{/gatherings/{id}(id=${c.gathering.id})}">
+                <div class="tile sm" th:classappend="|tone-${c.gathering.category.tone}|"><th:block th:replace="~{fragments/ui :: icon(${c.gathering.category.icon})}"/></div>
+                <div style="min-width:0">
+                    <h3 class="clamp-2" th:text="${c.gathering.name}">영어 회화 모임</h3>
+                    <p class="clamp-2" th:text="${c.gathering.summary}">한 줄 소개</p>
+                    <div class="meta tnum"><span th:text="${c.gathering.category.label}">언어 교환</span>·<span th:text="|멤버 ${c.memberCount}|">멤버 12</span>·<span th:text="|게시글 ${c.postCount}|">게시글 30</span></div>
+                </div>
+            </a>
+        </div>
+    </section>
+
+    <section aria-labelledby="all-title">
+        <div class="section-head" style="flex-wrap:wrap">
+            <h2 id="all-title">모임 둘러보기</h2>
+            <form class="gt-search" style="margin-left:auto" th:action="@{/gatherings}" method="get" role="search">
+                <input type="hidden" name="category" th:if="${category != null}" th:value="${category.name()}">
+                <label class="sr-only" for="gq">모임 검색</label>
+                <input id="gq" class="input" type="search" name="q" th:value="${q}" placeholder="모임 이름·소개 검색">
+                <button type="submit" class="btn">검색</button>
+            </form>
+        </div>
+        <div class="gt-tabs" style="margin-bottom:18px">
+            <a th:href="@{/gatherings(q=${q})}" th:classappend="${category == null} ? 'on'">전체</a>
+            <a th:each="c : ${categories}" th:href="@{/gatherings(category=${c.name()},q=${q})}" th:classappend="${category == c} ? 'on'" th:text="${c.label}">언어 교환</a>
+        </div>
+        <div class="gt-cards">
+            <a class="gt-card" th:each="c : ${cards}" th:href="@{/gatherings/{id}(id=${c.gathering.id})}">
+                <div class="tile sm" th:classappend="|tone-${c.gathering.category.tone}|"><th:block th:replace="~{fragments/ui :: icon(${c.gathering.category.icon})}"/></div>
+                <div style="min-width:0">
+                    <h3 class="clamp-2" th:text="${c.gathering.name}">영어 회화 모임</h3>
+                    <p class="clamp-2" th:text="${c.gathering.summary}">한 줄 소개</p>
+                    <div class="meta tnum">
+                        <span th:text="${c.gathering.category.label}">언어 교환</span>·<span th:text="|멤버 ${c.memberCount}|">멤버 12</span>
+                        <span class="chip cream" th:if="${c.joined}">가입함</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="empty" th:if="${cards.isEmpty()}">
+            <th:block th:text="${q != null and !q.isBlank()} ? '찾는 모임이 없어요.' : '아직 모임이 없어요.'">아직 모임이 없어요.</th:block>
+            <a class="brown" th:href="@{/gatherings/new}">첫 모임을 만들어 보세요</a>
+        </div>
+    </section>
+</main>
+</body>
+</html>
